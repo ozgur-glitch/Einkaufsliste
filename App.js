@@ -27,31 +27,35 @@ const STORAGE_THEME_KEY = '@einkaufsliste_theme_v10';
 
 const LIGHT_THEME = {
   mode: 'light',
-  bg: '#F4F6F8',
+  bg: '#F2F6F4',
   card: '#FFFFFF',
-  text: '#111827',
-  textSecondary: '#6B7280',
-  primary: '#10B981',
-  primaryLight: '#D1FAE5',
-  border: '#E5E7EB',
-  danger: '#EF4444',
-  inputBg: '#F9FAFB',
-  pillTrack: '#E2E8F0',
-  modalOverlay: 'rgba(0, 0, 0, 0.5)',
+  text: '#0F172A',
+  textSecondary: '#52606D',
+  primary: '#0F766E',
+  primaryLight: '#CCFBF1',
+  border: '#D9E4DF',
+  danger: '#DC2626',
+  inputBg: '#F8FAFC',
+  pillTrack: '#E3ECE8',
+  modalBg: '#ECFDF5',
+  modalCard: '#FFFFFF',
+  modalOverlay: 'rgba(15, 23, 42, 0.5)',
 };
 
 const DARK_THEME = {
   mode: 'dark',
-  bg: '#0F172A',
-  card: '#1E293B',
-  text: '#F8FAFC',
+  bg: '#0B1315',
+  card: '#132226',
+  text: '#F0FDFA',
   textSecondary: '#94A3B8',
-  primary: '#34D399',
-  primaryLight: '#064E3B',
-  border: '#334155',
+  primary: '#2DD4BF',
+  primaryLight: '#113B38',
+  border: '#1F3A3E',
   danger: '#F87171',
-  inputBg: '#0F172A',
-  pillTrack: '#0F172A',
+  inputBg: '#0E1A1D',
+  pillTrack: '#091113',
+  modalBg: '#0D1C1F',
+  modalCard: '#15292E',
   modalOverlay: 'rgba(0, 0, 0, 0.75)',
 };
 
@@ -477,7 +481,6 @@ export default function App() {
         backgroundColor={theme.bg}
       />
 
-      {/* HEADER MIT EXAKTER BEREICHSLOGIK: 0-49,99% ROT | 50,00-99,99% GELB | 100% GRÜN */}
       <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
         <View style={styles.headerTitleGroup}>
           <Text
@@ -514,7 +517,7 @@ export default function App() {
           <TouchableOpacity
             onPress={shareList}
             activeOpacity={0.75}
-            style={[styles.iconButton, { backgroundColor: theme.primaryLight, borderColor: 'transparent' }]}
+            style={[styles.iconButton, { backgroundColor: theme.primaryLight, borderColor: theme.border }]}
           >
             <Ionicons name="share-social" size={18} color={theme.primary} />
           </TouchableOpacity>
@@ -720,15 +723,15 @@ export default function App() {
         </View>
       </Modal>
 
-      {/* Einstellungs-Modal mit Floating Pill Tabs */}
+      {/* Einstellungs- & Hilfemenü in passender Salbei-/Waldgrün-Farbwelt */}
       <Modal
         visible={settingsVisible}
         animationType="slide"
         transparent={false}
         onRequestClose={() => setSettingsVisible(false)}
       >
-        <SafeAreaView style={[styles.fullModalContainer, { backgroundColor: theme.bg }]}>
-          <View style={[styles.modernModalHeader, { backgroundColor: theme.bg }]}>
+        <SafeAreaView style={[styles.fullModalContainer, { backgroundColor: theme.modalBg }]}>
+          <View style={[styles.modernModalHeader, { backgroundColor: theme.modalCard, borderBottomColor: theme.border }]}>
             <View>
               <Text style={[styles.modernModalTitle, { color: theme.text }]}>
                 Einstellungen & Hilfe
@@ -739,14 +742,14 @@ export default function App() {
             </View>
             <TouchableOpacity
               onPress={() => setSettingsVisible(false)}
-              style={[styles.closeCircleBtn, { backgroundColor: theme.card, borderColor: theme.border }]}
+              style={[styles.closeCircleBtn, { backgroundColor: theme.primaryLight, borderColor: theme.border }]}
               activeOpacity={0.7}
             >
-              <Ionicons name="close" size={22} color={theme.text} />
+              <Ionicons name="close" size={22} color={theme.primary} />
             </TouchableOpacity>
           </View>
 
-          <View style={styles.pillWrapper}>
+          <View style={[styles.pillWrapper, { backgroundColor: theme.modalCard, borderBottomColor: theme.border }]}>
             <View
               onLayout={(e) => setTabContainerWidth(e.nativeEvent.layout.width)}
               style={[
@@ -764,6 +767,7 @@ export default function App() {
                     {
                       width: pillWidth,
                       backgroundColor: theme.primary,
+                      shadowColor: theme.primary,
                       transform: [{ translateX }],
                     },
                   ]}
@@ -827,13 +831,15 @@ export default function App() {
                 <Text style={[styles.sectionHeader, { color: theme.primary, marginTop: 4 }]}>
                   DARSTELLUNG
                 </Text>
-                <View style={[styles.settingRow, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                <View style={[styles.settingRow, { backgroundColor: theme.modalCard, borderColor: theme.border }]}>
                   <View style={styles.settingLabelGroup}>
-                    <Ionicons
-                      name={isDarkMode ? 'moon' : 'sunny'}
-                      size={22}
-                      color={theme.primary}
-                    />
+                    <View style={[styles.guideBadge, { backgroundColor: theme.primaryLight }]}>
+                      <Ionicons
+                        name={isDarkMode ? 'moon' : 'sunny'}
+                        size={20}
+                        color={theme.primary}
+                      />
+                    </View>
                     <View style={{ marginLeft: 12 }}>
                       <Text style={[styles.settingTitle, { color: theme.text }]}>
                         Dunkelmodus (Dark Mode)
@@ -855,7 +861,7 @@ export default function App() {
                   DATENVERWALTUNG
                 </Text>
                 <TouchableOpacity
-                  style={[styles.dangerButton, { backgroundColor: theme.card, borderColor: theme.danger }]}
+                  style={[styles.dangerButton, { backgroundColor: theme.modalCard, borderColor: theme.danger }]}
                   onPress={clearAllItems}
                 >
                   <Ionicons name="trash-outline" size={20} color={theme.danger} />
@@ -867,7 +873,7 @@ export default function App() {
                 <Text style={[styles.sectionHeader, { color: theme.primary }]}>
                   ENTWICKLERINFORMATIONEN
                 </Text>
-                <View style={[styles.infoBox, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                <View style={[styles.infoBox, { backgroundColor: theme.modalCard, borderColor: theme.border }]}>
                   <View style={styles.devRow}>
                     <Ionicons name="person-circle-outline" size={20} color={theme.primary} />
                     <Text style={[styles.devText, { color: theme.text }]}>
@@ -893,7 +899,7 @@ export default function App() {
               </>
             ) : (
               <>
-                <View style={[styles.guideCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                <View style={[styles.guideCard, { backgroundColor: theme.modalCard, borderColor: theme.border }]}>
                   <View style={styles.guideHeaderRow}>
                     <View style={[styles.guideBadge, { backgroundColor: theme.primaryLight }]}>
                       <Ionicons name="add-circle-outline" size={20} color={theme.primary} />
@@ -907,7 +913,7 @@ export default function App() {
                   </Text>
                 </View>
 
-                <View style={[styles.guideCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                <View style={[styles.guideCard, { backgroundColor: theme.modalCard, borderColor: theme.border }]}>
                   <View style={styles.guideHeaderRow}>
                     <View style={[styles.guideBadge, { backgroundColor: theme.primaryLight }]}>
                       <Ionicons name="swap-vertical-outline" size={20} color={theme.primary} />
@@ -921,7 +927,7 @@ export default function App() {
                   </Text>
                 </View>
 
-                <View style={[styles.guideCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                <View style={[styles.guideCard, { backgroundColor: theme.modalCard, borderColor: theme.border }]}>
                   <View style={styles.guideHeaderRow}>
                     <View style={[styles.guideBadge, { backgroundColor: theme.primaryLight }]}>
                       <Ionicons name="share-social-outline" size={20} color={theme.primary} />
@@ -1220,13 +1226,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 8,
+    paddingTop: 14,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
   },
   modernModalTitle: {
-    fontSize: 24,
+    fontSize: 23,
     fontWeight: '800',
-    letterSpacing: -0.5,
+    letterSpacing: -0.4,
   },
   modernModalSubtitle: {
     fontSize: 13,
@@ -1240,19 +1247,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
   },
   pillWrapper: {
     paddingHorizontal: 16,
     paddingVertical: 12,
+    borderBottomWidth: 1,
   },
   pillTrack: {
     flexDirection: 'row',
-    height: 52,
+    height: 50,
     borderRadius: 999,
     borderWidth: 1,
     padding: 4,
@@ -1266,9 +1269,8 @@ const styles = StyleSheet.create({
     bottom: 4,
     borderRadius: 999,
     elevation: 3,
-    shadowColor: '#10B981',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.28,
+    shadowOpacity: 0.25,
     shadowRadius: 5,
   },
   pillTabButton: {
