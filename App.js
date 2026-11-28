@@ -59,6 +59,42 @@ const DARK_THEME = {
   modalOverlay: 'rgba(0, 0, 0, 0.75)',
 };
 
+const sortByOrder = (list) => {
+  return [...list].sort((a, b) => {
+    const orderA = typeof a.sortOrder === 'number' ? a.sortOrder : Number.MAX_SAFE_INTEGER;
+    const orderB = typeof b.sortOrder === 'number' ? b.sortOrder : Number.MAX_SAFE_INTEGER;
+    if (orderA !== orderB) return orderA - orderB;
+    return String(a.id).localeCompare(String(b.id));
+  });
+};
+
+const normalizeUniqueOrders = (list) => {
+  return sortByOrder(list).map((item, idx) => ({
+    ...item,
+    sortOrder: idx + 1,
+  }));
+};
+
+// Setzt `targetId` auf `desiredOrder` und schiebt kollidierende + höherliegende Einträge kaskadiert weiter
+const assignUniqueSortOrder = (list, targetId, desiredOrder) => {
+  const normalized = normalizeUniqueOrders(list);
+  const movedItem = normalized.find((item) => item.id === targetId);
+  if (!movedItem) return normalized;
+
+  const remaining = normalized.filter((item) => item.id !== targetId);
+  const clampedOrder = Math.max(1, Math.min(desiredOrder, remaining.length + 1));
+
+  const shiftedRemaining = remaining.map((item) => {
+    if (item.sortOrder >= clampedOrder) {
+      return { ...item, sortOrder: item.sortOrder + 1 };
+    }
+    return item;
+  });
+
+  const updatedMoved = { ...movedItem, sortOrder: clampedOrder };
+  return normalizeUniqueOrders([...shiftedRemaining, updatedMoved]);
+};
+
 export default function App() {
   const [items, setItems] = useState([]);
   const [history, setHistory] = useState([]);
@@ -66,6 +102,7 @@ export default function App() {
   const [noteText, setNoteText] = useState('');
   const [filter, setFilter] = useState('offen');
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [orderDrafts, setOrderDrafts] = useState({});
 
   const [settingsVisible, setSettingsVisible] = useState(false);
   const [settingsTab, setSettingsTab] = useState('settings');
@@ -116,7 +153,8 @@ export default function App() {
         const savedTheme = await AsyncStorage.getItem(STORAGE_THEME_KEY);
 
         if (savedItems !== null) {
-          setItems(JSON.parse(savedItems));
+          const parsed = JSON.parse(savedItems);
+          setItems(normalizeUniqueOrders(parsed));
         }
         if (savedHistory !== null) {
           setHistory(JSON.parse(savedHistory));
@@ -197,7 +235,7 @@ export default function App() {
         note: trimmedNote ? trimmedNote : currentItem.note,
       };
 
-      setItems(updated);
+      setItems(normalizeUniqueOrders(updated));
     } else {
       const newItem = {
         id: Date.now().toString() + Math.random().toString(),
@@ -205,9 +243,10 @@ export default function App() {
         quantity: 1,
         note: trimmedNote,
         completed: false,
+        sortOrder: items.length + 1,
         createdAt: new Date().toISOString(),
       };
-      setItems([newItem, ...items]);
+      setItems(normalizeUniqueOrders([...items, newItem]));
     }
 
     if (!history.some(h => h.toLowerCase() === text.toLowerCase())) {
@@ -218,10 +257,36 @@ export default function App() {
     setNoteText('');
   };
 
+  const handleOrderChangeText = (id, rawText) => {
+    const digitsOnly = rawText.replace(/[^0-9]/g, '');
+    setOrderDrafts((prev) => ({
+      ...prev,
+      [id]: digitsOnly,
+    }));
+  };
+
+  const commitOrderChange = (id, fallbackOrder) => {
+    const draft = orderDrafts[id];
+    setOrderDrafts((prev) => {
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
+    });
+
+    if (draft === undefined) return;
+
+    const parsed = parseInt(draft, 10);
+    const desiredOrder = !isNaN(parsed) && parsed > 0 ? parsed : fallbackOrder;
+
+    setItems((prevItems) => assignUniqueSortOrder(prevItems, id, desiredOrder));
+  };
+
   const toggleComplete = (id) => {
-    setItems(
-      items.map((item) =>
-        item.id === id ? { ...item, completed: !item.completed } : item
+    setItems((prevItems) =>
+      normalizeUniqueOrders(
+        prevItems.map((item) =>
+          item.id === id ? { ...item, completed: !item.completed } : item
+        )
       )
     );
   };
@@ -261,16 +326,6 @@ export default function App() {
     setCustomQtyText('');
   };
 
-  const moveItem = (index, direction) => {
-    const newIndex = direction === 'up' ? index - 1 : index + 1;
-    if (newIndex < 0 || newIndex >= items.length) return;
-
-    const updated = [...items];
-    const movedItem = updated.splice(index, 1)[0];
-    updated.splice(newIndex, 0, movedItem);
-    setItems(updated);
-  };
-
   const confirmAndDeleteItem = (id, itemName) => {
     Alert.alert(
       'Artikel löschen',
@@ -281,7 +336,9 @@ export default function App() {
           text: 'Löschen',
           style: 'destructive',
           onPress: () => {
-            setItems(items.filter((item) => item.id !== id));
+            setItems((prevItems) =>
+              normalizeUniqueOrders(prevItems.filter((item) => item.id !== id))
+            );
           },
         },
       ]
@@ -301,7 +358,9 @@ export default function App() {
           text: 'Löschen',
           style: 'destructive',
           onPress: () => {
-            setItems(items.filter((item) => !item.completed));
+            setItems((prevItems) =>
+              normalizeUniqueOrders(prevItems.filter((item) => !item.completed))
+            );
           },
         },
       ]
@@ -320,6 +379,7 @@ export default function App() {
           style: 'destructive',
           onPress: () => {
             setItems([]);
+            setOrderDrafts({});
             setSettingsVisible(false);
           },
         },
@@ -328,15 +388,16 @@ export default function App() {
   };
 
   const shareList = async () => {
-    const openItems = items.filter(i => !i.completed);
+    const openItems = sortByOrder(items.filter(i => !i.completed));
     if (openItems.length === 0) {
       Alert.alert('Hinweis', 'Deine offene Einkaufsliste ist leer!');
       return;
     }
 
     let textToShare = '🛒 Meine Einkaufsliste:\n\n';
-    openItems.forEach(i => {
-      textToShare += `• ${i.name} (${i.quantity})${i.note ? ` - ${i.note}` : ''}\n`;
+    openItems.forEach((i, idx) => {
+      const pos = typeof i.sortOrder === 'number' ? i.sortOrder : idx + 1;
+      textToShare += `${pos}. ${i.name} (${i.quantity})${i.note ? ` - ${i.note}` : ''}\n`;
     });
 
     try {
@@ -354,11 +415,13 @@ export default function App() {
         .slice(0, 4)
     : [];
 
-  const filteredItems = items.filter((item) => {
-    if (filter === 'offen') return !item.completed;
-    if (filter === 'erledigt') return item.completed;
-    return true;
-  });
+  const filteredItems = sortByOrder(
+    items.filter((item) => {
+      if (filter === 'offen') return !item.completed;
+      if (filter === 'erledigt') return item.completed;
+      return true;
+    })
+  );
 
   const totalCount = items.length;
   const completedCount = items.filter((i) => i.completed).length;
@@ -376,6 +439,11 @@ export default function App() {
   });
 
   const renderItem = ({ item, index }) => {
+    const currentOrderValue =
+      orderDrafts[item.id] !== undefined
+        ? orderDrafts[item.id]
+        : String(typeof item.sortOrder === 'number' ? item.sortOrder : index + 1);
+
     return (
       <View
         style={[
@@ -387,22 +455,24 @@ export default function App() {
           },
         ]}
       >
-        <View style={styles.reorderColumn}>
-          <TouchableOpacity
-            onPress={() => moveItem(index, 'up')}
-            disabled={index === 0}
-            style={[styles.reorderBtn, index === 0 && { opacity: 0.3 }]}
-          >
-            <Ionicons name="chevron-up" size={14} color={theme.textSecondary} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => moveItem(index, 'down')}
-            disabled={index === items.length - 1}
-            style={[styles.reorderBtn, index === items.length - 1 && { opacity: 0.3 }]}
-          >
-            <Ionicons name="chevron-down" size={14} color={theme.textSecondary} />
-          </TouchableOpacity>
-        </View>
+        <TextInput
+          style={[
+            styles.orderInput,
+            {
+              backgroundColor: theme.inputBg,
+              borderColor: theme.border,
+              color: theme.primary,
+            },
+          ]}
+          value={currentOrderValue}
+          onChangeText={(val) => handleOrderChangeText(item.id, val)}
+          onEndEditing={() => commitOrderChange(item.id, index + 1)}
+          onSubmitEditing={() => commitOrderChange(item.id, index + 1)}
+          keyboardType="number-pad"
+          maxLength={3}
+          selectTextOnFocus={true}
+          returnKeyType="done"
+        />
 
         <TouchableOpacity
           style={styles.checkboxTouch}
@@ -916,14 +986,14 @@ export default function App() {
                 <View style={[styles.guideCard, { backgroundColor: theme.modalCard, borderColor: theme.border }]}>
                   <View style={styles.guideHeaderRow}>
                     <View style={[styles.guideBadge, { backgroundColor: theme.primaryLight }]}>
-                      <Ionicons name="swap-vertical-outline" size={20} color={theme.primary} />
+                      <Ionicons name="create-outline" size={20} color={theme.primary} />
                     </View>
                     <Text style={[styles.guideTitle, { color: theme.text }]}>
-                      2. Mengen, Sortierung & Abhaken
+                      2. Sortiernummer, Mengen & Abhaken
                     </Text>
                   </View>
                   <Text style={[styles.guideText, { color: theme.textSecondary }]}>
-                    Nutze „+“ / „–“ oder tippe direkt auf die Zahl, um eigene Mengen (z. B. 500g) einzugeben. Mit den Pfeilen (▲/▼) links sortierst du deine persönliche Supermarkt-Route. Ein Klick auf das Häkchen-Symbol oben rechts entfernt alle erledigten Artikel auf einmal.
+                    Jeder Artikel hat links eine eigene Sortiernummer ohne Duplikate. Änderst du eine Nummer, rücken betroffene und höhere Einträge automatisch nach. Nutze „+“ / „–“ oder tippe direkt auf die Menge, um eigene Mengen (z. B. 500g) einzugeben.
                   </Text>
                 </View>
 
@@ -1122,13 +1192,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 10,
   },
-  reorderColumn: {
-    justifyContent: 'center',
-    alignItems: 'center',
+  orderInput: {
+    width: 38,
+    height: 36,
+    borderRadius: 10,
+    borderWidth: 1,
+    textAlign: 'center',
+    fontSize: 14,
+    fontWeight: '800',
     marginRight: 6,
-  },
-  reorderBtn: {
-    padding: 2,
+    padding: 0,
   },
   checkboxTouch: {
     padding: 4,
@@ -1136,7 +1209,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   itemTextContainer: {
-    marginLeft: 10,
+    marginLeft: 8,
     flex: 1,
   },
   itemName: {
