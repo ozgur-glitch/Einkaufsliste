@@ -16,7 +16,8 @@ import {
   Linking,
   StatusBar,
   Share,
-  Animated
+  Animated,
+  Image,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -159,7 +160,7 @@ export default function App() {
         if (savedHistory !== null) {
           setHistory(JSON.parse(savedHistory));
         } else if (savedItems !== null) {
-          const initialHistory = Array.from(new Set(JSON.parse(savedItems).map(i => i.name)));
+          const initialHistory = Array.from(new Set(JSON.parse(savedItems).map((i) => i.name)));
           setHistory(initialHistory);
         }
         if (savedTheme !== null) {
@@ -249,8 +250,8 @@ export default function App() {
       setItems(normalizeUniqueOrders([...items, newItem]));
     }
 
-    if (!history.some(h => h.toLowerCase() === text.toLowerCase())) {
-      setHistory(prev => [text, ...prev]);
+    if (!history.some((h) => h.toLowerCase() === text.toLowerCase())) {
+      setHistory((prev) => [text, ...prev]);
     }
 
     setInputText('');
@@ -388,7 +389,7 @@ export default function App() {
   };
 
   const shareList = async () => {
-    const openItems = sortByOrder(items.filter(i => !i.completed));
+    const openItems = sortByOrder(items.filter((i) => !i.completed));
     if (openItems.length === 0) {
       Alert.alert('Hinweis', 'Deine offene Einkaufsliste ist leer!');
       return;
@@ -409,11 +410,16 @@ export default function App() {
     }
   };
 
-  const matchingSuggestions = inputText.trim().length > 0
-    ? history
-        .filter((name) => name.toLowerCase().includes(inputText.trim().toLowerCase()) && name.toLowerCase() !== inputText.trim().toLowerCase())
-        .slice(0, 4)
-    : [];
+  const matchingSuggestions =
+    inputText.trim().length > 0
+      ? history
+          .filter(
+            (name) =>
+              name.toLowerCase().includes(inputText.trim().toLowerCase()) &&
+              name.toLowerCase() !== inputText.trim().toLowerCase()
+          )
+          .slice(0, 4)
+      : [];
 
   const filteredItems = sortByOrder(
     items.filter((item) => {
@@ -547,40 +553,41 @@ export default function App() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.bg }]}>
       <StatusBar
-        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
-        backgroundColor={theme.bg}
+        barStyle="light-content"
+        backgroundColor="#134E4A"
       />
 
-      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
-        <View style={styles.headerTitleGroup}>
+      {/* Full-Bleed Header Banner (ohne doppelten App-Namen) */}
+      <View style={styles.bannerWrapper}>
+        <Image
+          source={require('./header.png')}
+          style={styles.bannerImage}
+          resizeMode="cover"
+        />
+      </View>
+
+      {/* Aktions- & Statusleiste direkt unter dem Banner */}
+      <View style={[styles.actionBar, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
+        <View
+          style={[
+            styles.statusBadge,
+            { backgroundColor: theme.inputBg, borderColor: theme.border },
+          ]}
+        >
+          <View style={[styles.statusDot, { backgroundColor: progressColor }]} />
           <Text
             numberOfLines={1}
-            style={[styles.headerTitle, { color: theme.text }]}
+            style={[styles.headerSubtitle, { color: theme.textSecondary }]}
           >
-            Einkaufsliste
+            {completedCount}/{totalCount} erledigt
           </Text>
-
-          <View
-            style={[
-              styles.statusBadge,
-              { backgroundColor: theme.inputBg, borderColor: theme.border },
-            ]}
+          <Text style={[styles.dotSeparator, { color: theme.textSecondary }]}>•</Text>
+          <Text
+            numberOfLines={1}
+            style={[styles.percentText, { color: progressColor }]}
           >
-            <View style={[styles.statusDot, { backgroundColor: progressColor }]} />
-            <Text
-              numberOfLines={1}
-              style={[styles.headerSubtitle, { color: theme.textSecondary }]}
-            >
-              {completedCount}/{totalCount} erledigt
-            </Text>
-            <Text style={[styles.dotSeparator, { color: theme.textSecondary }]}>•</Text>
-            <Text
-              numberOfLines={1}
-              style={[styles.percentText, { color: progressColor }]}
-            >
-              {progressLabel}
-            </Text>
-          </View>
+            {progressLabel}
+          </Text>
         </View>
 
         <View style={styles.headerButtons}>
@@ -616,6 +623,7 @@ export default function App() {
         </View>
       </View>
 
+      {/* Fortschrittsbalken */}
       <View style={[styles.progressBarBg, { backgroundColor: theme.border }]}>
         <View
           style={[
@@ -1022,40 +1030,35 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingTop: Platform.OS === 'android' ? 32 : 0,
+    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight || 28 : 0,
   },
-  header: {
+  bannerWrapper: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    overflow: 'hidden',
+    backgroundColor: '#134E4A',
+  },
+  bannerImage: {
+    width: '100%',
+    height: '100%',
+  },
+  actionBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 10,
     borderBottomWidth: 1,
-  },
-  headerTitleGroup: {
-    flex: 1,
-    flexShrink: 1,
-    alignItems: 'flex-start',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    letterSpacing: -0.4,
-    lineHeight: 26,
-    textAlign: 'left',
   },
   statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-start',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: 10,
     borderWidth: 1,
     gap: 5,
-    marginTop: 5,
   },
   statusDot: {
     width: 7,
@@ -1063,7 +1066,7 @@ const styles = StyleSheet.create({
     borderRadius: 3.5,
   },
   headerSubtitle: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '600',
   },
   dotSeparator: {
@@ -1071,14 +1074,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   percentText: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '800',
   },
   headerButtons: {
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 0,
-    gap: 6,
+    gap: 8,
   },
   iconButton: {
     width: 38,
