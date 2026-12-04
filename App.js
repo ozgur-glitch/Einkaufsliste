@@ -487,13 +487,17 @@ export default function App() {
         >
           <Ionicons
             name={item.completed ? 'checkbox' : 'square-outline'}
-            size={24}
+            size={23}
             color={item.completed ? theme.primary : theme.textSecondary}
           />
         </TouchableOpacity>
 
         <View style={styles.itemTextContainer}>
           <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit={true}
+            minimumFontScale={0.78}
+            ellipsizeMode="tail"
             style={[
               styles.itemName,
               {
@@ -505,7 +509,11 @@ export default function App() {
             {item.name}
           </Text>
           {item.note ? (
-            <Text style={[styles.itemNote, { color: theme.textSecondary }]}>
+            <Text
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              style={[styles.itemNote, { color: theme.textSecondary }]}
+            >
               {item.note}
             </Text>
           ) : null}
@@ -517,7 +525,7 @@ export default function App() {
               onPress={() => updateQuantity(item.id, -1)}
               style={styles.qtyBtn}
             >
-              <Ionicons name="remove" size={16} color={theme.text} />
+              <Ionicons name="remove" size={15} color={theme.text} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -528,14 +536,19 @@ export default function App() {
               }}
               style={styles.qtyTextTouch}
             >
-              <Text style={[styles.qtyText, { color: theme.text }]}>{item.quantity}</Text>
+              <Text
+                numberOfLines={1}
+                style={[styles.qtyText, { color: theme.text }]}
+              >
+                {item.quantity}
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               onPress={() => updateQuantity(item.id, 1)}
               style={styles.qtyBtn}
             >
-              <Ionicons name="add" size={16} color={theme.text} />
+              <Ionicons name="add" size={15} color={theme.text} />
             </TouchableOpacity>
           </View>
 
@@ -543,7 +556,7 @@ export default function App() {
             onPress={() => confirmAndDeleteItem(item.id, item.name)}
             style={styles.deleteBtn}
           >
-            <Ionicons name="trash-outline" size={20} color={theme.danger} />
+            <Ionicons name="trash-outline" size={19} color={theme.danger} />
           </TouchableOpacity>
         </View>
       </View>
@@ -1190,69 +1203,73 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
     borderRadius: 14,
     borderWidth: 1,
     marginBottom: 10,
   },
   orderInput: {
-    width: 38,
-    height: 36,
-    borderRadius: 10,
+    width: 34,
+    height: 34,
+    borderRadius: 9,
     borderWidth: 1,
     textAlign: 'center',
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '800',
-    marginRight: 6,
+    marginRight: 4,
     padding: 0,
   },
   checkboxTouch: {
-    padding: 4,
+    padding: 3,
     justifyContent: 'center',
     alignItems: 'center',
   },
   itemTextContainer: {
-    marginLeft: 8,
+    marginLeft: 6,
+    marginRight: 6,
     flex: 1,
+    minWidth: 0,
   },
   itemName: {
-    fontSize: 16,
+    fontSize: 14.5,
     fontWeight: '600',
   },
   itemNote: {
-    fontSize: 12,
+    fontSize: 11.5,
     marginTop: 2,
   },
   actionsRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    flexShrink: 0,
+    gap: 4,
   },
   qtyBox: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 8,
     borderWidth: 1,
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
     height: 32,
   },
   qtyBtn: {
-    paddingHorizontal: 6,
+    paddingHorizontal: 5,
     paddingVertical: 4,
   },
   qtyTextTouch: {
-    paddingHorizontal: 4,
+    paddingHorizontal: 3,
     justifyContent: 'center',
     alignItems: 'center',
   },
   qtyText: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '700',
-    minWidth: 18,
+    minWidth: 16,
     textAlign: 'center',
   },
   deleteBtn: {
-    padding: 6,
+    padding: 4,
   },
   emptyState: {
     alignItems: 'center',
