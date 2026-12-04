@@ -557,7 +557,7 @@ export default function App() {
         backgroundColor="#134E4A"
       />
 
-      {/* Full-Bleed Header Banner (ohne doppelten App-Namen) */}
+      {/* Kompakter Panorama-Header Banner (ohne doppelten App-Namen) */}
       <View style={styles.bannerWrapper}>
         <Image
           source={require('./header.png')}
@@ -1034,7 +1034,7 @@ const styles = StyleSheet.create({
   },
   bannerWrapper: {
     width: '100%',
-    aspectRatio: 16 / 9,
+    aspectRatio: 3 / 1,
     overflow: 'hidden',
     backgroundColor: '#134E4A',
   },
