@@ -26,6 +26,13 @@ const STORAGE_ITEMS_KEY = '@einkaufsliste_items_v10';
 const STORAGE_HISTORY_KEY = '@einkaufsliste_history_v4';
 const STORAGE_THEME_KEY = '@einkaufsliste_theme_v10';
 
+const HEADER_IMAGE = require('./header.png');
+const resolvedHeader = Image.resolveAssetSource(HEADER_IMAGE);
+const HEADER_ASPECT_RATIO =
+  resolvedHeader?.width && resolvedHeader?.height
+    ? resolvedHeader.width / resolvedHeader.height
+    : 3 / 1;
+
 const LIGHT_THEME = {
   mode: 'light',
   bg: '#F2F6F4',
@@ -571,10 +578,10 @@ export default function App() {
         backgroundColor="transparent"
       />
 
-      {/* Banner startet direkt ganz oben am Bildschirmrand */}
-      <View style={styles.bannerWrapper}>
+      {/* Full-Bleed Panorama-Banner startet direkt bei 0px hinter der Statusleiste */}
+      <View style={[styles.bannerWrapper, { aspectRatio: HEADER_ASPECT_RATIO }]}>
         <Image
-          source={require('./header.png')}
+          source={HEADER_IMAGE}
           style={styles.bannerImage}
           resizeMode="cover"
         />
@@ -816,7 +823,7 @@ export default function App() {
         </View>
       </Modal>
 
-      {/* Einstellungs- & Hilfemenü in passender Salbei-/Waldgrün-Farbwelt */}
+      {/* Einstellungs- & Hilfemenü */}
       <Modal
         visible={settingsVisible}
         animationType="slide"
@@ -1045,17 +1052,15 @@ export default function App() {
 const styles = StyleSheet.create({
   rootContainer: {
     flex: 1,
-    backgroundColor: '#134E4A',
+    backgroundColor: '#052643',
   },
   bodyContainer: {
     flex: 1,
   },
   bannerWrapper: {
     width: '100%',
-    aspectRatio: 3 / 1,
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight || 28 : 0,
     overflow: 'hidden',
-    backgroundColor: '#134E4A',
+    backgroundColor: '#052643',
   },
   bannerImage: {
     width: '100%',
