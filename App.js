@@ -16,7 +16,9 @@ import {
   Linking,
   StatusBar,
   Share,
-  Animated
+  Animated,
+  Image,
+  Dimensions,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,6 +26,10 @@ import { Ionicons } from '@expo/vector-icons';
 const STORAGE_ITEMS_KEY = '@einkaufsliste_items_v10';
 const STORAGE_HISTORY_KEY = '@einkaufsliste_history_v4';
 const STORAGE_THEME_KEY = '@einkaufsliste_theme_v10';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+// Panorama-Banner ca. 3:1 (deutlich flacher als 16:9)
+const BANNER_HEIGHT = Math.round(SCREEN_WIDTH / 3);
 
 const LIGHT_THEME = {
   mode: 'light',
@@ -697,40 +703,42 @@ export default function App() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.bg }]}>
       <StatusBar
-        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
-        backgroundColor={theme.bg}
+        translucent
+        barStyle="light-content"
+        backgroundColor="transparent"
       />
 
-      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
-        <View style={styles.headerTitleGroup}>
+      {/* Vollbild-Banner ganz oben (inkl. Bereich hinter der Statusleiste) */}
+      <View style={styles.bannerWrapper}>
+        <Image
+          source={require('./header.png')}
+          style={styles.bannerImage}
+          resizeMode="cover"
+        />
+      </View>
+
+      {/* Ausgelagerte Status- & Aktionsleiste direkt unter dem Banner */}
+      <View style={[styles.subHeaderBar, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
+        <View
+          style={[
+            styles.statusBadge,
+            { backgroundColor: theme.inputBg, borderColor: theme.border },
+          ]}
+        >
+          <View style={[styles.statusDot, { backgroundColor: progressColor }]} />
           <Text
             numberOfLines={1}
-            style={[styles.headerTitle, { color: theme.text }]}
+            style={[styles.headerSubtitle, { color: theme.textSecondary }]}
           >
-            Einkaufsliste
+            {completedCount}/{totalCount} erledigt
           </Text>
-
-          <View
-            style={[
-              styles.statusBadge,
-              { backgroundColor: theme.inputBg, borderColor: theme.border },
-            ]}
+          <Text style={[styles.dotSeparator, { color: theme.textSecondary }]}>•</Text>
+          <Text
+            numberOfLines={1}
+            style={[styles.percentText, { color: progressColor }]}
           >
-            <View style={[styles.statusDot, { backgroundColor: progressColor }]} />
-            <Text
-              numberOfLines={1}
-              style={[styles.headerSubtitle, { color: theme.textSecondary }]}
-            >
-              {completedCount}/{totalCount} erledigt
-            </Text>
-            <Text style={[styles.dotSeparator, { color: theme.textSecondary }]}>•</Text>
-            <Text
-              numberOfLines={1}
-              style={[styles.percentText, { color: progressColor }]}
-            >
-              {progressLabel}
-            </Text>
-          </View>
+            {progressLabel}
+          </Text>
         </View>
 
         <View style={styles.headerButtons}>
@@ -1291,40 +1299,34 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingTop: Platform.OS === 'android' ? 32 : 0,
   },
-  header: {
+  bannerWrapper: {
+    width: '100%',
+    height: BANNER_HEIGHT,
+    backgroundColor: '#134E3A',
+    overflow: 'hidden',
+  },
+  bannerImage: {
+    width: '100%',
+    height: '100%',
+  },
+  subHeaderBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 10,
     borderBottomWidth: 1,
-  },
-  headerTitleGroup: {
-    flex: 1,
-    flexShrink: 1,
-    alignItems: 'flex-start',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    letterSpacing: -0.4,
-    lineHeight: 26,
-    textAlign: 'left',
   },
   statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-start',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 10,
     borderWidth: 1,
     gap: 5,
-    marginTop: 5,
   },
   statusDot: {
     width: 7,
@@ -1332,7 +1334,7 @@ const styles = StyleSheet.create({
     borderRadius: 3.5,
   },
   headerSubtitle: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '600',
   },
   dotSeparator: {
@@ -1340,7 +1342,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   percentText: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '800',
   },
   headerButtons: {
