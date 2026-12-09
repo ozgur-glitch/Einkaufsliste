@@ -114,6 +114,13 @@ export default function App() {
   const [activeItemId, setActiveItemId] = useState(null);
   const [customQtyText, setCustomQtyText] = useState('');
 
+  // State für nachträgliche Bearbeitung von Einträgen
+  const [editModalVisible, setEditModalVisible] = useState(false);
+  const [editingItemId, setEditingItemId] = useState(null);
+  const [editNameText, setEditNameText] = useState('');
+  const [editNoteText, setEditNoteText] = useState('');
+  const [editQtyText, setEditQtyText] = useState('');
+
   const noteInputRef = useRef(null);
 
   const theme = isDarkMode ? DARK_THEME : LIGHT_THEME;
@@ -254,6 +261,55 @@ export default function App() {
 
     setInputText('');
     setNoteText('');
+  };
+
+  const openEditModal = (item) => {
+    setEditingItemId(item.id);
+    setEditNameText(item.name);
+    setEditNoteText(item.note || '');
+    setEditQtyText(String(item.quantity));
+    setEditModalVisible(true);
+  };
+
+  const saveEditedItem = () => {
+    if (!editingItemId) return;
+    const trimmedName = editNameText.trim();
+    if (!trimmedName) {
+      Alert.alert('Hinweis', 'Bitte gib einen Artikelnamen ein.');
+      return;
+    }
+
+    const trimmedNote = editNoteText.trim();
+    const trimmedQty = editQtyText.trim();
+
+    setItems((prevItems) =>
+      prevItems.map((item) => {
+        if (item.id !== editingItemId) return item;
+
+        let finalQty = item.quantity;
+        if (trimmedQty !== '') {
+          const asNum = Number(trimmedQty);
+          finalQty = !isNaN(asNum) ? asNum : trimmedQty;
+        }
+
+        return {
+          ...item,
+          name: trimmedName,
+          note: trimmedNote,
+          quantity: finalQty,
+        };
+      })
+    );
+
+    if (!history.some((h) => h.toLowerCase() === trimmedName.toLowerCase())) {
+      setHistory((prev) => [trimmedName, ...prev]);
+    }
+
+    setEditModalVisible(false);
+    setEditingItemId(null);
+    setEditNameText('');
+    setEditNoteText('');
+    setEditQtyText('');
   };
 
   const handleOrderChangeText = (id, rawText) => {
@@ -534,6 +590,13 @@ export default function App() {
           </View>
 
           <TouchableOpacity
+            onPress={() => openEditModal(item)}
+            style={styles.editBtn}
+          >
+            <Ionicons name="pencil-outline" size={18} color={theme.primary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
             onPress={() => confirmAndDeleteItem(item.id, item.name)}
             style={styles.deleteBtn}
           >
@@ -755,6 +818,94 @@ export default function App() {
         />
       </KeyboardAvoidingView>
 
+      {/* Bearbeitungs-Modal für nachträgliche Änderungen */}
+      <Modal
+        visible={editModalVisible}
+        animationType="fade"
+        transparent={true}
+        onRequestClose={() => setEditModalVisible(false)}
+      >
+        <View style={[styles.modalOverlay, { backgroundColor: theme.modalOverlay, justifyContent: 'center' }]}>
+          <View style={[styles.qtyModalContainer, { backgroundColor: theme.card, borderColor: theme.border }]}>
+            <Text style={[styles.modalTitle, { color: theme.text, marginBottom: 12 }]}>
+              Eintrag bearbeiten
+            </Text>
+
+            <Text style={[styles.editFieldLabel, { color: theme.textSecondary }]}>
+              Produktname
+            </Text>
+            <TextInput
+              style={[
+                styles.editInput,
+                {
+                  backgroundColor: theme.inputBg,
+                  color: theme.text,
+                  borderColor: theme.border,
+                },
+              ]}
+              placeholder="z.B. Rasierschaum"
+              placeholderTextColor={theme.textSecondary}
+              value={editNameText}
+              onChangeText={setEditNameText}
+              autoFocus={true}
+            />
+
+            <Text style={[styles.editFieldLabel, { color: theme.textSecondary }]}>
+              Notiz oder Marke (optional)
+            </Text>
+            <TextInput
+              style={[
+                styles.editInput,
+                {
+                  backgroundColor: theme.inputBg,
+                  color: theme.text,
+                  borderColor: theme.border,
+                },
+              ]}
+              placeholder="z.B. sensitive oder 1,5% Fett"
+              placeholderTextColor={theme.textSecondary}
+              value={editNoteText}
+              onChangeText={setEditNoteText}
+            />
+
+            <Text style={[styles.editFieldLabel, { color: theme.textSecondary }]}>
+              Menge
+            </Text>
+            <TextInput
+              style={[
+                styles.editInput,
+                {
+                  backgroundColor: theme.inputBg,
+                  color: theme.text,
+                  borderColor: theme.border,
+                  marginBottom: 16,
+                },
+              ]}
+              placeholder="z.B. 1 oder 500g"
+              placeholderTextColor={theme.textSecondary}
+              value={editQtyText}
+              onChangeText={setEditQtyText}
+              onSubmitEditing={saveEditedItem}
+            />
+
+            <View style={styles.qtyModalButtons}>
+              <TouchableOpacity
+                style={[styles.qtyModalBtn, { borderColor: theme.border, backgroundColor: theme.inputBg }]}
+                onPress={() => setEditModalVisible(false)}
+              >
+                <Text style={{ color: theme.textSecondary, fontWeight: '600' }}>Abbrechen</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.qtyModalBtn, { backgroundColor: theme.primary }]}
+                onPress={saveEditedItem}
+              >
+                <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Speichern</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       {/* Mengen-Modal */}
       <Modal
         visible={qtyModalVisible}
@@ -795,7 +946,7 @@ export default function App() {
         </View>
       </Modal>
 
-      {/* Einstellungs- & Hilfemenü in passender Salbei-/Waldgrün-Farbwelt */}
+      {/* Einstellungs- & Hilfemenü mit einsteigerfreundlichem Handbuch */}
       <Modal
         visible={settingsVisible}
         animationType="slide"
@@ -977,25 +1128,53 @@ export default function App() {
                       <Ionicons name="add-circle-outline" size={20} color={theme.primary} />
                     </View>
                     <Text style={[styles.guideTitle, { color: theme.text }]}>
-                      1. Intelligente Eingabe & Verlauf
+                      1. So legst du Artikel an
                     </Text>
                   </View>
                   <Text style={[styles.guideText, { color: theme.textSecondary }]}>
-                    Tippe einen Artikel ein und drücke Enter (springt direkt zum Notizfeld) oder wähle einen Suchvorschlag aus deinem Verlauf. Mit Enter im Notizfeld oder Klick auf „+“ wird der Artikel gespeichert. Bereits offene Artikel werden automatisch hochgezählt.
+                    Schreibe oben in das Feld „Was möchtest du einkaufen?“ dein Produkt. Optional kannst du darunter eine Notiz oder Marke eintragen (z. B. „1,5% Fett“) und dann auf den grünen „+“-Button tippen. Wenn du ein Produkt erneut hinzufügst, das schon offen auf der Liste steht, wird die Menge automatisch um 1 erhöht. Bereits getippte Begriffe erscheinen darunter als schnelle Vorschläge.
                   </Text>
                 </View>
 
                 <View style={[styles.guideCard, { backgroundColor: theme.modalCard, borderColor: theme.border }]}>
                   <View style={styles.guideHeaderRow}>
                     <View style={[styles.guideBadge, { backgroundColor: theme.primaryLight }]}>
-                      <Ionicons name="create-outline" size={20} color={theme.primary} />
+                      <Ionicons name="pencil-outline" size={20} color={theme.primary} />
                     </View>
                     <Text style={[styles.guideTitle, { color: theme.text }]}>
-                      2. Sortiernummer, Mengen & Abhaken
+                      2. Einträge nachträglich ändern oder löschen
                     </Text>
                   </View>
                   <Text style={[styles.guideText, { color: theme.textSecondary }]}>
-                    Jeder Artikel hat links eine eigene Sortiernummer ohne Duplikate. Änderst du eine Nummer, rücken betroffene und höhere Einträge automatisch nach. Nutze „+“ / „–“ oder tippe direkt auf die Menge, um eigene Mengen (z. B. 500g) einzugeben.
+                    Hast du dich verschrieben oder möchtest Notiz oder Menge anpassen? Tippe rechts am Eintrag auf das Stift-Symbol, um Namen, Notiz und Menge zu bearbeiten. Mit „+“ und „–“ veränderst du Zahlen direkt, und ein Tipp auf die Zahl öffnet eine freie Eingabe (z. B. „500g“). Über das rote Papierkorb-Symbol löschst du einzelne Einträge.
+                  </Text>
+                </View>
+
+                <View style={[styles.guideCard, { backgroundColor: theme.modalCard, borderColor: theme.border }]}>
+                  <View style={styles.guideHeaderRow}>
+                    <View style={[styles.guideBadge, { backgroundColor: theme.primaryLight }]}>
+                      <Ionicons name="list-outline" size={20} color={theme.primary} />
+                    </View>
+                    <Text style={[styles.guideTitle, { color: theme.text }]}>
+                      3. Reihenfolge mit Zahlen steuern
+                    </Text>
+                  </View>
+                  <Text style={[styles.guideText, { color: theme.textSecondary }]}>
+                    Ganz links an jedem Eintrag steht seine Reihenfolge-Nummer (1, 2, 3 …). Tippe in dieses Zahlenfeld, gib eine neue Nummer ein und bestätige. Damit keine Nummer doppelt vorkommt, rücken betroffene Einträge automatisch nach. So ordnest du deine Liste bequem nach deinen Gängen im Laden.
+                  </Text>
+                </View>
+
+                <View style={[styles.guideCard, { backgroundColor: theme.modalCard, borderColor: theme.border }]}>
+                  <View style={styles.guideHeaderRow}>
+                    <View style={[styles.guideBadge, { backgroundColor: theme.primaryLight }]}>
+                      <Ionicons name="checkmark-circle-outline" size={20} color={theme.primary} />
+                    </View>
+                    <Text style={[styles.guideTitle, { color: theme.text }]}>
+                      4. Abhaken, Fortschritt & Filter
+                    </Text>
+                  </View>
+                  <Text style={[styles.guideText, { color: theme.textSecondary }]}>
+                    Tippe auf das Kästchen links neben dem Namen, um einen Artikel als erledigt abzuhaken. Oben siehst du deinen Fortschritt in Prozent (unter 50 % rot, ab 50 % gelb, bei 100 % grün). Mit den Tabs „Offen“ und „Erledigt“ wechselst du zwischen beiden Ansichten; über das Doppelhäkchen oben rechts räumst du erledigte Artikel auf.
                   </Text>
                 </View>
 
@@ -1005,11 +1184,11 @@ export default function App() {
                       <Ionicons name="share-social-outline" size={20} color={theme.primary} />
                     </View>
                     <Text style={[styles.guideTitle, { color: theme.text }]}>
-                      3. Teilen & Automatisches Speichern
+                      5. Liste teilen, Design & Speichern
                     </Text>
                   </View>
                   <Text style={[styles.guideText, { color: theme.textSecondary }]}>
-                    Über das Teilen-Symbol oben rechts sendest du deine offene Einkaufsliste direkt per WhatsApp, SMS oder E-Mail. Alle Einträge, der Verlauf und dein Design werden dauerhaft lokal auf deinem Gerät gespeichert.
+                    Mit dem Teilen-Symbol oben rechts verschickst du deine offenen Artikel als fertige Liste z. B. per Messenger oder E-Mail. In den Einstellungen kannst du zwischen hellem Design und Dunkelmodus wechseln. Alles wird automatisch auf deinem Gerät gespeichert.
                   </Text>
                 </View>
               </>
@@ -1132,6 +1311,19 @@ const styles = StyleSheet.create({
     fontSize: 18,
     marginBottom: 16,
   },
+  editFieldLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 6,
+  },
+  editInput: {
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    fontSize: 15,
+    marginBottom: 12,
+  },
   noteInput: {
     height: 40,
     borderRadius: 10,
@@ -1214,7 +1406,7 @@ const styles = StyleSheet.create({
   },
   itemTextContainer: {
     marginLeft: 6,
-    marginRight: 8,
+    marginRight: 6,
     flex: 1,
     flexShrink: 1,
     minWidth: 0,
@@ -1235,18 +1427,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 0,
-    gap: 6,
+    gap: 4,
   },
   qtyBox: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 8,
     borderWidth: 1,
-    paddingHorizontal: 3,
+    paddingHorizontal: 2,
     height: 32,
   },
   qtyBtn: {
-    paddingHorizontal: 5,
+    paddingHorizontal: 4,
     paddingVertical: 4,
   },
   qtyTextTouch: {
@@ -1255,10 +1447,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   qtyText: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '700',
     minWidth: 16,
     textAlign: 'center',
+  },
+  editBtn: {
+    padding: 5,
   },
   deleteBtn: {
     padding: 5,
