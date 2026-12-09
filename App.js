@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import {
   StyleSheet,
   Text,
@@ -93,6 +93,134 @@ const assignUniqueSortOrder = (list, targetId, desiredOrder) => {
   const updatedMoved = { ...movedItem, sortOrder: clampedOrder };
   return normalizeUniqueOrders([...shiftedRemaining, updatedMoved]);
 };
+
+const ShoppingItemCard = React.memo(function ShoppingItemCard({
+  item,
+  index,
+  draftOrder,
+  theme,
+  onOrderFocus,
+  onOrderChangeText,
+  onOrderCommit,
+  onToggleComplete,
+  onUpdateQuantity,
+  onOpenQtyModal,
+  onOpenEditModal,
+  onConfirmDelete,
+}) {
+  const fallbackOrder = typeof item.sortOrder === 'number' ? item.sortOrder : index + 1;
+  const currentOrderValue = draftOrder !== undefined ? draftOrder : String(fallbackOrder);
+
+  return (
+    <View
+      style={[
+        styles.itemCard,
+        {
+          backgroundColor: theme.card,
+          borderColor: theme.border,
+          opacity: item.completed ? 0.65 : 1,
+        },
+      ]}
+    >
+      <View style={styles.itemTopRow}>
+        <TextInput
+          style={[
+            styles.orderInput,
+            {
+              backgroundColor: theme.inputBg,
+              borderColor: theme.border,
+              color: theme.primary,
+            },
+          ]}
+          value={currentOrderValue}
+          onFocus={() => onOrderFocus(item.id)}
+          onChangeText={(val) => onOrderChangeText(item.id, val)}
+          onBlur={() => onOrderCommit(item.id, fallbackOrder)}
+          onSubmitEditing={() => onOrderCommit(item.id, fallbackOrder)}
+          keyboardType="number-pad"
+          maxLength={3}
+          returnKeyType="done"
+        />
+
+        <TouchableOpacity
+          style={styles.checkboxTouch}
+          onPress={() => onToggleComplete(item.id)}
+          activeOpacity={0.7}
+        >
+          <Ionicons
+            name={item.completed ? 'checkbox' : 'square-outline'}
+            size={24}
+            color={item.completed ? theme.primary : theme.textSecondary}
+          />
+        </TouchableOpacity>
+
+        <View style={styles.itemTextContainer}>
+          <Text
+            style={[
+              styles.itemName,
+              {
+                color: theme.text,
+                textDecorationLine: item.completed ? 'line-through' : 'none',
+              },
+            ]}
+          >
+            {item.name}
+          </Text>
+          {item.note ? (
+            <Text style={[styles.itemNote, { color: theme.textSecondary }]}>
+              {item.note}
+            </Text>
+          ) : null}
+        </View>
+
+        <View style={styles.topActionsRight}>
+          <TouchableOpacity
+            onPress={() => onOpenEditModal(item)}
+            style={styles.editBtn}
+          >
+            <Ionicons name="pencil-outline" size={18} color={theme.primary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => onConfirmDelete(item.id, item.name)}
+            style={styles.deleteBtn}
+          >
+            <Ionicons name="trash-outline" size={20} color={theme.danger} />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <View style={[styles.itemControlsBar, { borderTopColor: theme.border }]}>
+        <Text style={[styles.controlsLabel, { color: theme.textSecondary }]}>
+          Menge
+        </Text>
+
+        <View style={[styles.qtyBox, { backgroundColor: theme.inputBg, borderColor: theme.border }]}>
+          <TouchableOpacity
+            onPress={() => onUpdateQuantity(item.id, -1)}
+            style={styles.qtyBtn}
+          >
+            <Ionicons name="remove" size={16} color={theme.text} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => onOpenQtyModal(item.id, item.quantity)}
+            style={styles.qtyTextTouch}
+          >
+            <Text style={[styles.qtyText, { color: theme.text }]}>{item.quantity}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => onUpdateQuantity(item.id, 1)}
+            style={styles.qtyBtn}
+          >
+            <Ionicons name="add" size={16} color={theme.text} />
+          </TouchableOpacity>
+        </View>
+      </View>
+    </View>
+  );
+});
 
 export default function App() {
   const [items, setItems] = useState([]);
@@ -263,13 +391,13 @@ export default function App() {
     setNoteText('');
   };
 
-  const openEditModal = (item) => {
+  const openEditModal = useCallback((item) => {
     setEditingItemId(item.id);
     setEditNameText(item.name);
     setEditNoteText(item.note || '');
     setEditQtyText(String(item.quantity));
     setEditModalVisible(true);
-  };
+  }, []);
 
   const saveEditedItem = () => {
     if (!editingItemId) return;
@@ -312,31 +440,40 @@ export default function App() {
     setEditQtyText('');
   };
 
-  const handleOrderChangeText = (id, rawText) => {
+  const handleOrderFocus = useCallback((id) => {
+    setOrderDrafts((prev) => ({
+      ...prev,
+      [id]: '',
+    }));
+  }, []);
+
+  const handleOrderChangeText = useCallback((id, rawText) => {
     const digitsOnly = rawText.replace(/[^0-9]/g, '');
     setOrderDrafts((prev) => ({
       ...prev,
       [id]: digitsOnly,
     }));
-  };
+  }, []);
 
-  const commitOrderChange = (id, fallbackOrder) => {
-    const draft = orderDrafts[id];
+  const commitOrderChange = useCallback((id, fallbackOrder) => {
     setOrderDrafts((prev) => {
+      const draft = prev[id];
       const copy = { ...prev };
       delete copy[id];
+
+      if (draft === undefined || draft === '') {
+        return copy;
+      }
+
+      const parsed = parseInt(draft, 10);
+      const desiredOrder = !isNaN(parsed) && parsed > 0 ? parsed : fallbackOrder;
+
+      setItems((prevItems) => assignUniqueSortOrder(prevItems, id, desiredOrder));
       return copy;
     });
+  }, []);
 
-    if (draft === undefined || draft === '') return;
-
-    const parsed = parseInt(draft, 10);
-    const desiredOrder = !isNaN(parsed) && parsed > 0 ? parsed : fallbackOrder;
-
-    setItems((prevItems) => assignUniqueSortOrder(prevItems, id, desiredOrder));
-  };
-
-  const toggleComplete = (id) => {
+  const toggleComplete = useCallback((id) => {
     setItems((prevItems) =>
       normalizeUniqueOrders(
         prevItems.map((item) =>
@@ -344,11 +481,11 @@ export default function App() {
         )
       )
     );
-  };
+  }, []);
 
-  const updateQuantity = (id, delta) => {
-    setItems(
-      items.map((item) => {
+  const updateQuantity = useCallback((id, delta) => {
+    setItems((prevItems) =>
+      prevItems.map((item) => {
         if (item.id === id) {
           if (typeof item.quantity === 'number') {
             const newQty = Math.max(1, item.quantity + delta);
@@ -358,7 +495,13 @@ export default function App() {
         return item;
       })
     );
-  };
+  }, []);
+
+  const handleOpenQtyModal = useCallback((id, currentQty) => {
+    setActiveItemId(id);
+    setCustomQtyText(String(currentQty));
+    setQtyModalVisible(true);
+  }, []);
 
   const saveCustomQuantity = () => {
     if (!activeItemId) return;
@@ -371,8 +514,8 @@ export default function App() {
     const asNum = Number(trimmed);
     const finalQty = !isNaN(asNum) && trimmed !== '' ? asNum : trimmed;
 
-    setItems(
-      items.map((item) =>
+    setItems((prevItems) =>
+      prevItems.map((item) =>
         item.id === activeItemId ? { ...item, quantity: finalQty } : item
       )
     );
@@ -381,7 +524,7 @@ export default function App() {
     setCustomQtyText('');
   };
 
-  const confirmAndDeleteItem = (id, itemName) => {
+  const confirmAndDeleteItem = useCallback((id, itemName) => {
     Alert.alert(
       'Artikel löschen',
       `Möchtest du "${itemName}" wirklich von der Liste löschen?`,
@@ -398,7 +541,7 @@ export default function App() {
         },
       ]
     );
-  };
+  }, []);
 
   const clearCompleted = () => {
     const completedCount = items.filter((i) => i.completed).length;
@@ -493,119 +636,36 @@ export default function App() {
     outputRange: [0, pillWidth],
   });
 
-  const renderItem = ({ item, index }) => {
-    const currentOrderValue =
-      orderDrafts[item.id] !== undefined
-        ? orderDrafts[item.id]
-        : String(typeof item.sortOrder === 'number' ? item.sortOrder : index + 1);
-
-    return (
-      <View
-        style={[
-          styles.itemCard,
-          {
-            backgroundColor: theme.card,
-            borderColor: theme.border,
-            opacity: item.completed ? 0.65 : 1,
-          },
-        ]}
-      >
-        <TextInput
-          style={[
-            styles.orderInput,
-            {
-              backgroundColor: theme.inputBg,
-              borderColor: theme.border,
-              color: theme.primary,
-            },
-          ]}
-          value={currentOrderValue}
-          onChangeText={(val) => handleOrderChangeText(item.id, val)}
-          onBlur={() => commitOrderChange(item.id, index + 1)}
-          onSubmitEditing={() => commitOrderChange(item.id, index + 1)}
-          keyboardType="number-pad"
-          maxLength={3}
-          returnKeyType="done"
-        />
-
-        <TouchableOpacity
-          style={styles.checkboxTouch}
-          onPress={() => toggleComplete(item.id)}
-          activeOpacity={0.7}
-        >
-          <Ionicons
-            name={item.completed ? 'checkbox' : 'square-outline'}
-            size={24}
-            color={item.completed ? theme.primary : theme.textSecondary}
-          />
-        </TouchableOpacity>
-
-        <View style={styles.itemTextContainer}>
-          <Text
-            style={[
-              styles.itemName,
-              {
-                color: theme.text,
-                textDecorationLine: item.completed ? 'line-through' : 'none',
-              },
-            ]}
-          >
-            {item.name}
-          </Text>
-          {item.note ? (
-            <Text
-              style={[styles.itemNote, { color: theme.textSecondary }]}
-            >
-              {item.note}
-            </Text>
-          ) : null}
-        </View>
-
-        <View style={styles.actionsRight}>
-          <View style={[styles.qtyBox, { backgroundColor: theme.inputBg, borderColor: theme.border }]}>
-            <TouchableOpacity
-              onPress={() => updateQuantity(item.id, -1)}
-              style={styles.qtyBtn}
-            >
-              <Ionicons name="remove" size={16} color={theme.text} />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => {
-                setActiveItemId(item.id);
-                setCustomQtyText(String(item.quantity));
-                setQtyModalVisible(true);
-              }}
-              style={styles.qtyTextTouch}
-            >
-              <Text style={[styles.qtyText, { color: theme.text }]}>{item.quantity}</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => updateQuantity(item.id, 1)}
-              style={styles.qtyBtn}
-            >
-              <Ionicons name="add" size={16} color={theme.text} />
-            </TouchableOpacity>
-          </View>
-
-          <TouchableOpacity
-            onPress={() => openEditModal(item)}
-            style={styles.editBtn}
-          >
-            <Ionicons name="pencil-outline" size={18} color={theme.primary} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={() => confirmAndDeleteItem(item.id, item.name)}
-            style={styles.deleteBtn}
-          >
-            <Ionicons name="trash-outline" size={20} color={theme.danger} />
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  };
+  const renderItem = useCallback(
+    ({ item, index }) => (
+      <ShoppingItemCard
+        item={item}
+        index={index}
+        draftOrder={orderDrafts[item.id]}
+        theme={theme}
+        onOrderFocus={handleOrderFocus}
+        onOrderChangeText={handleOrderChangeText}
+        onOrderCommit={commitOrderChange}
+        onToggleComplete={toggleComplete}
+        onUpdateQuantity={updateQuantity}
+        onOpenQtyModal={handleOpenQtyModal}
+        onOpenEditModal={openEditModal}
+        onConfirmDelete={confirmAndDeleteItem}
+      />
+    ),
+    [
+      orderDrafts,
+      theme,
+      handleOrderFocus,
+      handleOrderChangeText,
+      commitOrderChange,
+      toggleComplete,
+      updateQuantity,
+      handleOpenQtyModal,
+      openEditModal,
+      confirmAndDeleteItem,
+    ]
+  );
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.bg }]}>
@@ -1146,7 +1206,7 @@ export default function App() {
                     </Text>
                   </View>
                   <Text style={[styles.guideText, { color: theme.textSecondary }]}>
-                    Hast du dich verschrieben oder möchtest Notiz oder Menge anpassen? Tippe rechts am Eintrag auf das Stift-Symbol, um Namen, Notiz und Menge zu bearbeiten. Mit „+“ und „–“ veränderst du Zahlen direkt, und ein Tipp auf die Zahl öffnet eine freie Eingabe (z. B. „500g“). Über das rote Papierkorb-Symbol löschst du einzelne Einträge.
+                    Hast du dich verschrieben oder möchtest Notiz oder Menge anpassen? Tippe rechts am Eintrag auf das Stift-Symbol, um Namen, Notiz und Menge zu bearbeiten. In der Mengenleiste darunter veränderst du Zahlen direkt mit „+“ und „–“, oder du tippst auf die Zahl für eine freie Eingabe (z. B. „500g“). Über das rote Papierkorb-Symbol löschst du einzelne Einträge.
                   </Text>
                 </View>
 
@@ -1160,7 +1220,7 @@ export default function App() {
                     </Text>
                   </View>
                   <Text style={[styles.guideText, { color: theme.textSecondary }]}>
-                    Ganz links an jedem Eintrag steht seine Reihenfolge-Nummer (1, 2, 3 …). Tippe in dieses Zahlenfeld, gib eine neue Nummer ein und bestätige. Damit keine Nummer doppelt vorkommt, rücken betroffene Einträge automatisch nach. So ordnest du deine Liste bequem nach deinen Gängen im Laden.
+                    Ganz links an jedem Eintrag steht seine Reihenfolge-Nummer (1, 2, 3 …). Tippe in dieses Feld – der bisherige Wert wird automatisch geleert –, gib deine Wunschzahl ein und bestätige. Damit keine Nummer doppelt vorkommt, rücken betroffene Einträge automatisch nach.
                   </Text>
                 </View>
 
@@ -1378,78 +1438,94 @@ const styles = StyleSheet.create({
     paddingBottom: 30,
   },
   itemCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 10,
+    padding: 12,
     borderRadius: 14,
     borderWidth: 1,
     marginBottom: 10,
   },
+  itemTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+  },
   orderInput: {
-    width: 36,
+    width: 38,
     height: 36,
     borderRadius: 10,
     borderWidth: 1,
     textAlign: 'center',
     fontSize: 14,
     fontWeight: '800',
-    marginRight: 4,
+    marginRight: 6,
     flexShrink: 0,
     padding: 0,
   },
   checkboxTouch: {
     padding: 3,
+    marginTop: 4,
     justifyContent: 'center',
     alignItems: 'center',
     flexShrink: 0,
   },
   itemTextContainer: {
-    marginLeft: 6,
-    marginRight: 6,
+    marginLeft: 8,
+    marginRight: 8,
     flex: 1,
     flexShrink: 1,
     minWidth: 0,
   },
   itemName: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
-    lineHeight: 19,
+    lineHeight: 20,
     flexShrink: 1,
   },
   itemNote: {
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 2,
-    lineHeight: 15,
+    lineHeight: 16,
     flexShrink: 1,
   },
-  actionsRight: {
+  topActionsRight: {
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 0,
     gap: 4,
+  },
+  itemControlsBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 10,
+    paddingTop: 8,
+    paddingLeft: 44,
+    borderTopWidth: 1,
+  },
+  controlsLabel: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   qtyBox: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 8,
     borderWidth: 1,
-    paddingHorizontal: 2,
+    paddingHorizontal: 4,
     height: 32,
   },
   qtyBtn: {
-    paddingHorizontal: 4,
+    paddingHorizontal: 6,
     paddingVertical: 4,
   },
   qtyTextTouch: {
-    paddingHorizontal: 3,
+    paddingHorizontal: 6,
     justifyContent: 'center',
     alignItems: 'center',
   },
   qtyText: {
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '700',
-    minWidth: 16,
+    minWidth: 18,
     textAlign: 'center',
   },
   editBtn: {
