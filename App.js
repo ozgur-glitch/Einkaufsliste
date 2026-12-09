@@ -94,13 +94,63 @@ const assignUniqueSortOrder = (list, targetId, desiredOrder) => {
   return normalizeUniqueOrders([...shiftedRemaining, updatedMoved]);
 };
 
+const OrderNumberInput = React.memo(function OrderNumberInput({
+  itemId,
+  fallbackOrder,
+  draftValue,
+  theme,
+  onDraftChange,
+  onCommit,
+}) {
+  const inputRef = useRef(null);
+  const [isFocused, setIsFocused] = useState(false);
+
+  const displayValue = isFocused
+    ? (draftValue !== undefined ? draftValue : '')
+    : String(fallbackOrder);
+
+  return (
+    <TextInput
+      ref={inputRef}
+      style={[
+        styles.orderInput,
+        {
+          backgroundColor: theme.inputBg,
+          borderColor: isFocused ? theme.primary : theme.border,
+          color: theme.primary,
+        },
+      ]}
+      value={displayValue}
+      onFocus={() => {
+        setIsFocused(true);
+        onDraftChange(itemId, '');
+      }}
+      onChangeText={(val) => {
+        const digitsOnly = val.replace(/[^0-9]/g, '');
+        onDraftChange(itemId, digitsOnly);
+      }}
+      onBlur={() => {
+        setIsFocused(false);
+        onCommit(itemId, fallbackOrder);
+      }}
+      onSubmitEditing={() => {
+        setIsFocused(false);
+        onCommit(itemId, fallbackOrder);
+      }}
+      keyboardType="number-pad"
+      maxLength={3}
+      returnKeyType="done"
+      blurOnSubmit={true}
+    />
+  );
+});
+
 const ShoppingItemCard = React.memo(function ShoppingItemCard({
   item,
   index,
   draftOrder,
   theme,
-  onOrderFocus,
-  onOrderChangeText,
+  onOrderDraftChange,
   onOrderCommit,
   onToggleComplete,
   onUpdateQuantity,
@@ -109,7 +159,6 @@ const ShoppingItemCard = React.memo(function ShoppingItemCard({
   onConfirmDelete,
 }) {
   const fallbackOrder = typeof item.sortOrder === 'number' ? item.sortOrder : index + 1;
-  const currentOrderValue = draftOrder !== undefined ? draftOrder : String(fallbackOrder);
 
   return (
     <View
@@ -123,23 +172,13 @@ const ShoppingItemCard = React.memo(function ShoppingItemCard({
       ]}
     >
       <View style={styles.itemTopRow}>
-        <TextInput
-          style={[
-            styles.orderInput,
-            {
-              backgroundColor: theme.inputBg,
-              borderColor: theme.border,
-              color: theme.primary,
-            },
-          ]}
-          value={currentOrderValue}
-          onFocus={() => onOrderFocus(item.id)}
-          onChangeText={(val) => onOrderChangeText(item.id, val)}
-          onBlur={() => onOrderCommit(item.id, fallbackOrder)}
-          onSubmitEditing={() => onOrderCommit(item.id, fallbackOrder)}
-          keyboardType="number-pad"
-          maxLength={3}
-          returnKeyType="done"
+        <OrderNumberInput
+          itemId={item.id}
+          fallbackOrder={fallbackOrder}
+          draftValue={draftOrder}
+          theme={theme}
+          onDraftChange={onOrderDraftChange}
+          onCommit={onOrderCommit}
         />
 
         <TouchableOpacity
@@ -242,7 +281,6 @@ export default function App() {
   const [activeItemId, setActiveItemId] = useState(null);
   const [customQtyText, setCustomQtyText] = useState('');
 
-  // State für nachträgliche Bearbeitung von Einträgen
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [editingItemId, setEditingItemId] = useState(null);
   const [editNameText, setEditNameText] = useState('');
@@ -253,7 +291,6 @@ export default function App() {
 
   const theme = isDarkMode ? DARK_THEME : LIGHT_THEME;
 
-  // 0-49,99% Rot | 50,00-99,99% Gelb | 100% Grün
   const getProgressColor = (percent) => {
     if (percent >= 100) {
       return isDarkMode ? '#34D399' : '#10B981';
@@ -440,15 +477,7 @@ export default function App() {
     setEditQtyText('');
   };
 
-  const handleOrderFocus = useCallback((id) => {
-    setOrderDrafts((prev) => ({
-      ...prev,
-      [id]: '',
-    }));
-  }, []);
-
-  const handleOrderChangeText = useCallback((id, rawText) => {
-    const digitsOnly = rawText.replace(/[^0-9]/g, '');
+  const handleOrderDraftChange = useCallback((id, digitsOnly) => {
     setOrderDrafts((prev) => ({
       ...prev,
       [id]: digitsOnly,
@@ -643,8 +672,7 @@ export default function App() {
         index={index}
         draftOrder={orderDrafts[item.id]}
         theme={theme}
-        onOrderFocus={handleOrderFocus}
-        onOrderChangeText={handleOrderChangeText}
+        onOrderDraftChange={handleOrderDraftChange}
         onOrderCommit={commitOrderChange}
         onToggleComplete={toggleComplete}
         onUpdateQuantity={updateQuantity}
@@ -656,8 +684,7 @@ export default function App() {
     [
       orderDrafts,
       theme,
-      handleOrderFocus,
-      handleOrderChangeText,
+      handleOrderDraftChange,
       commitOrderChange,
       toggleComplete,
       updateQuantity,
@@ -862,6 +889,7 @@ export default function App() {
           extraData={{ items, orderDrafts, theme }}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
+          removeClippedSubviews={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.listContainer}
           ListEmptyComponent={
