@@ -16,8 +16,7 @@ import {
   Linking,
   StatusBar,
   Share,
-  Animated,
-  Image,
+  Animated
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -25,13 +24,6 @@ import { Ionicons } from '@expo/vector-icons';
 const STORAGE_ITEMS_KEY = '@einkaufsliste_items_v10';
 const STORAGE_HISTORY_KEY = '@einkaufsliste_history_v4';
 const STORAGE_THEME_KEY = '@einkaufsliste_theme_v10';
-
-const HEADER_IMAGE = require('./header.png');
-const resolvedHeader = Image.resolveAssetSource(HEADER_IMAGE);
-const HEADER_ASPECT_RATIO =
-  resolvedHeader?.width && resolvedHeader?.height
-    ? resolvedHeader.width / resolvedHeader.height
-    : 3 / 1;
 
 const LIGHT_THEME = {
   mode: 'light',
@@ -83,7 +75,6 @@ const normalizeUniqueOrders = (list) => {
   }));
 };
 
-// Setzt `targetId` auf `desiredOrder` und schiebt kollidierende + höherliegende Einträge kaskadiert weiter
 const assignUniqueSortOrder = (list, targetId, desiredOrder) => {
   const normalized = normalizeUniqueOrders(list);
   const movedItem = normalized.find((item) => item.id === targetId);
@@ -167,7 +158,7 @@ export default function App() {
         if (savedHistory !== null) {
           setHistory(JSON.parse(savedHistory));
         } else if (savedItems !== null) {
-          const initialHistory = Array.from(new Set(JSON.parse(savedItems).map((i) => i.name)));
+          const initialHistory = Array.from(new Set(JSON.parse(savedItems).map(i => i.name)));
           setHistory(initialHistory);
         }
         if (savedTheme !== null) {
@@ -257,8 +248,8 @@ export default function App() {
       setItems(normalizeUniqueOrders([...items, newItem]));
     }
 
-    if (!history.some((h) => h.toLowerCase() === text.toLowerCase())) {
-      setHistory((prev) => [text, ...prev]);
+    if (!history.some(h => h.toLowerCase() === text.toLowerCase())) {
+      setHistory(prev => [text, ...prev]);
     }
 
     setInputText('');
@@ -281,7 +272,7 @@ export default function App() {
       return copy;
     });
 
-    if (draft === undefined) return;
+    if (draft === undefined || draft === '') return;
 
     const parsed = parseInt(draft, 10);
     const desiredOrder = !isNaN(parsed) && parsed > 0 ? parsed : fallbackOrder;
@@ -396,7 +387,7 @@ export default function App() {
   };
 
   const shareList = async () => {
-    const openItems = sortByOrder(items.filter((i) => !i.completed));
+    const openItems = sortByOrder(items.filter(i => !i.completed));
     if (openItems.length === 0) {
       Alert.alert('Hinweis', 'Deine offene Einkaufsliste ist leer!');
       return;
@@ -417,16 +408,11 @@ export default function App() {
     }
   };
 
-  const matchingSuggestions =
-    inputText.trim().length > 0
-      ? history
-          .filter(
-            (name) =>
-              name.toLowerCase().includes(inputText.trim().toLowerCase()) &&
-              name.toLowerCase() !== inputText.trim().toLowerCase()
-          )
-          .slice(0, 4)
-      : [];
+  const matchingSuggestions = inputText.trim().length > 0
+    ? history
+        .filter((name) => name.toLowerCase().includes(inputText.trim().toLowerCase()) && name.toLowerCase() !== inputText.trim().toLowerCase())
+        .slice(0, 4)
+    : [];
 
   const filteredItems = sortByOrder(
     items.filter((item) => {
@@ -479,11 +465,10 @@ export default function App() {
           ]}
           value={currentOrderValue}
           onChangeText={(val) => handleOrderChangeText(item.id, val)}
-          onEndEditing={() => commitOrderChange(item.id, index + 1)}
+          onBlur={() => commitOrderChange(item.id, index + 1)}
           onSubmitEditing={() => commitOrderChange(item.id, index + 1)}
           keyboardType="number-pad"
           maxLength={3}
-          selectTextOnFocus={true}
           returnKeyType="done"
         />
 
@@ -494,17 +479,13 @@ export default function App() {
         >
           <Ionicons
             name={item.completed ? 'checkbox' : 'square-outline'}
-            size={23}
+            size={24}
             color={item.completed ? theme.primary : theme.textSecondary}
           />
         </TouchableOpacity>
 
         <View style={styles.itemTextContainer}>
           <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit={true}
-            minimumFontScale={0.78}
-            ellipsizeMode="tail"
             style={[
               styles.itemName,
               {
@@ -517,8 +498,6 @@ export default function App() {
           </Text>
           {item.note ? (
             <Text
-              numberOfLines={1}
-              ellipsizeMode="tail"
               style={[styles.itemNote, { color: theme.textSecondary }]}
             >
               {item.note}
@@ -532,7 +511,7 @@ export default function App() {
               onPress={() => updateQuantity(item.id, -1)}
               style={styles.qtyBtn}
             >
-              <Ionicons name="remove" size={15} color={theme.text} />
+              <Ionicons name="remove" size={16} color={theme.text} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -543,19 +522,14 @@ export default function App() {
               }}
               style={styles.qtyTextTouch}
             >
-              <Text
-                numberOfLines={1}
-                style={[styles.qtyText, { color: theme.text }]}
-              >
-                {item.quantity}
-              </Text>
+              <Text style={[styles.qtyText, { color: theme.text }]}>{item.quantity}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               onPress={() => updateQuantity(item.id, 1)}
               style={styles.qtyBtn}
             >
-              <Ionicons name="add" size={15} color={theme.text} />
+              <Ionicons name="add" size={16} color={theme.text} />
             </TouchableOpacity>
           </View>
 
@@ -563,7 +537,7 @@ export default function App() {
             onPress={() => confirmAndDeleteItem(item.id, item.name)}
             style={styles.deleteBtn}
           >
-            <Ionicons name="trash-outline" size={19} color={theme.danger} />
+            <Ionicons name="trash-outline" size={20} color={theme.danger} />
           </TouchableOpacity>
         </View>
       </View>
@@ -571,25 +545,21 @@ export default function App() {
   };
 
   return (
-    <View style={styles.rootContainer}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.bg }]}>
       <StatusBar
-        translucent={true}
-        barStyle="light-content"
-        backgroundColor="transparent"
+        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
+        backgroundColor={theme.bg}
       />
 
-      {/* Full-Bleed Panorama-Banner startet direkt bei 0px hinter der Statusleiste */}
-      <View style={[styles.bannerWrapper, { aspectRatio: HEADER_ASPECT_RATIO }]}>
-        <Image
-          source={HEADER_IMAGE}
-          style={styles.bannerImage}
-          resizeMode="cover"
-        />
-      </View>
+      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
+        <View style={styles.headerTitleGroup}>
+          <Text
+            numberOfLines={1}
+            style={[styles.headerTitle, { color: theme.text }]}
+          >
+            Einkaufsliste
+          </Text>
 
-      {/* Restlicher App-Inhalt mit Theme-Hintergrund */}
-      <View style={[styles.bodyContainer, { backgroundColor: theme.bg }]}>
-        <View style={[styles.actionBar, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
           <View
             style={[
               styles.statusBadge,
@@ -611,177 +581,179 @@ export default function App() {
               {progressLabel}
             </Text>
           </View>
+        </View>
 
-          <View style={styles.headerButtons}>
+        <View style={styles.headerButtons}>
+          <TouchableOpacity
+            onPress={shareList}
+            activeOpacity={0.75}
+            style={[styles.iconButton, { backgroundColor: theme.primaryLight, borderColor: theme.border }]}
+          >
+            <Ionicons name="share-social" size={18} color={theme.primary} />
+          </TouchableOpacity>
+
+          {completedCount > 0 && (
             <TouchableOpacity
-              onPress={shareList}
-              activeOpacity={0.75}
-              style={[styles.iconButton, { backgroundColor: theme.primaryLight, borderColor: theme.border }]}
-            >
-              <Ionicons name="share-social" size={18} color={theme.primary} />
-            </TouchableOpacity>
-
-            {completedCount > 0 && (
-              <TouchableOpacity
-                onPress={clearCompleted}
-                activeOpacity={0.75}
-                style={[styles.iconButton, { backgroundColor: theme.inputBg, borderColor: theme.border }]}
-              >
-                <Ionicons name="checkmark-done" size={19} color={theme.primary} />
-              </TouchableOpacity>
-            )}
-
-            <TouchableOpacity
-              onPress={() => {
-                setSettingsTab('settings');
-                tabAnim.setValue(0);
-                setSettingsVisible(true);
-              }}
+              onPress={clearCompleted}
               activeOpacity={0.75}
               style={[styles.iconButton, { backgroundColor: theme.inputBg, borderColor: theme.border }]}
             >
-              <Ionicons name="settings-sharp" size={19} color={theme.text} />
+              <Ionicons name="checkmark-done" size={19} color={theme.primary} />
             </TouchableOpacity>
-          </View>
+          )}
+
+          <TouchableOpacity
+            onPress={() => {
+              setSettingsTab('settings');
+              tabAnim.setValue(0);
+              setSettingsVisible(true);
+            }}
+            activeOpacity={0.75}
+            style={[styles.iconButton, { backgroundColor: theme.inputBg, borderColor: theme.border }]}
+          >
+            <Ionicons name="settings-sharp" size={19} color={theme.text} />
+          </TouchableOpacity>
         </View>
+      </View>
 
-        <View style={[styles.progressBarBg, { backgroundColor: theme.border }]}>
-          <View
-            style={[
-              styles.progressBarFill,
-              { backgroundColor: progressColor, width: `${progressPercent}%` },
-            ]}
-          />
-        </View>
+      <View style={[styles.progressBarBg, { backgroundColor: theme.border }]}>
+        <View
+          style={[
+            styles.progressBarFill,
+            { backgroundColor: progressColor, width: `${progressPercent}%` },
+          ]}
+        />
+      </View>
 
-        <View style={[styles.inputSection, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          <View style={styles.inputRow}>
-            <TextInput
-              style={[
-                styles.textInput,
-                {
-                  backgroundColor: theme.inputBg,
-                  color: theme.text,
-                  borderColor: theme.border,
-                },
-              ]}
-              placeholder="Was möchtest du einkaufen?"
-              placeholderTextColor={theme.textSecondary}
-              value={inputText}
-              onChangeText={setInputText}
-              onSubmitEditing={() => {
-                if (noteInputRef.current) {
-                  noteInputRef.current.focus();
-                }
-              }}
-              returnKeyType="next"
-            />
-            <TouchableOpacity
-              style={[styles.addButton, { backgroundColor: theme.primary }]}
-              onPress={() => addItem()}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="add" size={26} color="#FFFFFF" />
-            </TouchableOpacity>
-          </View>
-
+      <View style={[styles.inputSection, { backgroundColor: theme.card, borderColor: theme.border }]}>
+        <View style={styles.inputRow}>
           <TextInput
-            ref={noteInputRef}
             style={[
-              styles.noteInput,
+              styles.textInput,
               {
                 backgroundColor: theme.inputBg,
                 color: theme.text,
                 borderColor: theme.border,
               },
             ]}
-            placeholder="Notiz oder Marke (optional, z.B. 1,5% Fett)"
+            placeholder="Was möchtest du einkaufen?"
             placeholderTextColor={theme.textSecondary}
-            value={noteText}
-            onChangeText={setNoteText}
-            onSubmitEditing={() => addItem()}
-            returnKeyType="done"
+            value={inputText}
+            onChangeText={setInputText}
+            onSubmitEditing={() => {
+              if (noteInputRef.current) {
+                noteInputRef.current.focus();
+              }
+            }}
+            returnKeyType="next"
           />
-
-          {matchingSuggestions.length > 0 && (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.suggestionScroll}
-            >
-              {matchingSuggestions.map((sug, idx) => (
-                <TouchableOpacity
-                  key={idx}
-                  onPress={() => {
-                    setInputText(sug);
-                    if (noteInputRef.current) {
-                      noteInputRef.current.focus();
-                    }
-                  }}
-                  style={[styles.suggestionChip, { backgroundColor: theme.inputBg, borderColor: theme.border }]}
-                >
-                  <Ionicons name="search-outline" size={13} color={theme.primary} />
-                  <Text style={[styles.suggestionText, { color: theme.text }]}>{sug}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          )}
+          <TouchableOpacity
+            style={[styles.addButton, { backgroundColor: theme.primary }]}
+            onPress={() => addItem()}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="add" size={26} color="#FFFFFF" />
+          </TouchableOpacity>
         </View>
 
-        <View style={styles.filterRow}>
-          {[
-            { key: 'offen', label: `Offen (${openCount})` },
-            { key: 'erledigt', label: `Erledigt (${completedCount})` },
-          ].map((tab) => {
-            const isActive = filter === tab.key;
-            return (
+        <TextInput
+          ref={noteInputRef}
+          style={[
+            styles.noteInput,
+            {
+              backgroundColor: theme.inputBg,
+              color: theme.text,
+              borderColor: theme.border,
+            },
+          ]}
+          placeholder="Notiz oder Marke (optional, z.B. 1,5% Fett)"
+          placeholderTextColor={theme.textSecondary}
+          value={noteText}
+          onChangeText={setNoteText}
+          onSubmitEditing={() => addItem()}
+          returnKeyType="done"
+        />
+
+        {matchingSuggestions.length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.suggestionScroll}
+          >
+            {matchingSuggestions.map((sug, idx) => (
               <TouchableOpacity
-                key={tab.key}
-                onPress={() => setFilter(tab.key)}
+                key={idx}
+                onPress={() => {
+                  setInputText(sug);
+                  if (noteInputRef.current) {
+                    noteInputRef.current.focus();
+                  }
+                }}
+                style={[styles.suggestionChip, { backgroundColor: theme.inputBg, borderColor: theme.border }]}
+              >
+                <Ionicons name="search-outline" size={13} color={theme.primary} />
+                <Text style={[styles.suggestionText, { color: theme.text }]}>{sug}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
+      </View>
+
+      <View style={styles.filterRow}>
+        {[
+          { key: 'offen', label: `Offen (${openCount})` },
+          { key: 'erledigt', label: `Erledigt (${completedCount})` },
+        ].map((tab) => {
+          const isActive = filter === tab.key;
+          return (
+            <TouchableOpacity
+              key={tab.key}
+              onPress={() => setFilter(tab.key)}
+              style={[
+                styles.filterTab,
+                {
+                  backgroundColor: isActive ? theme.primary : theme.card,
+                  borderColor: isActive ? theme.primary : theme.border,
+                },
+              ]}
+            >
+              <Text
                 style={[
-                  styles.filterTab,
-                  {
-                    backgroundColor: isActive ? theme.primary : theme.card,
-                    borderColor: isActive ? theme.primary : theme.border,
-                  },
+                  styles.filterTabText,
+                  { color: isActive ? '#FFFFFF' : theme.textSecondary },
                 ]}
               >
-                <Text
-                  style={[
-                    styles.filterTabText,
-                    { color: isActive ? '#FFFFFF' : theme.textSecondary },
-                  ]}
-                >
-                  {tab.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={{ flex: 1 }}
-        >
-          <FlatList
-            data={filteredItems}
-            keyExtractor={(item) => item.id}
-            renderItem={renderItem}
-            contentContainerStyle={styles.listContainer}
-            ListEmptyComponent={
-              <View style={styles.emptyState}>
-                <Ionicons name="cart-outline" size={64} color={theme.textSecondary} />
-                <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                  Keine Artikel vorhanden
-                </Text>
-                <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
-                  Füge oben neue Produkte hinzu. Bereits verwendete Begriffe stehen dir im Verlauf zur Verfügung.
-                </Text>
-              </View>
-            }
-          />
-        </KeyboardAvoidingView>
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
+
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{ flex: 1 }}
+      >
+        <FlatList
+          data={filteredItems}
+          extraData={{ items, orderDrafts, theme }}
+          keyExtractor={(item) => item.id}
+          renderItem={renderItem}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.listContainer}
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <Ionicons name="cart-outline" size={64} color={theme.textSecondary} />
+              <Text style={[styles.emptyTitle, { color: theme.text }]}>
+                Keine Artikel vorhanden
+              </Text>
+              <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
+                Füge oben neue Produkte hinzu. Bereits verwendete Begriffe stehen dir im Verlauf zur Verfügung.
+              </Text>
+            </View>
+          }
+        />
+      </KeyboardAvoidingView>
 
       {/* Mengen-Modal */}
       <Modal
@@ -823,7 +795,7 @@ export default function App() {
         </View>
       </Modal>
 
-      {/* Einstellungs- & Hilfemenü */}
+      {/* Einstellungs- & Hilfemenü in passender Salbei-/Waldgrün-Farbwelt */}
       <Modal
         visible={settingsVisible}
         animationType="slide"
@@ -1045,44 +1017,47 @@ export default function App() {
           </ScrollView>
         </SafeAreaView>
       </Modal>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  rootContainer: {
+  container: {
     flex: 1,
-    backgroundColor: '#052643',
+    paddingTop: Platform.OS === 'android' ? 32 : 0,
   },
-  bodyContainer: {
-    flex: 1,
-  },
-  bannerWrapper: {
-    width: '100%',
-    overflow: 'hidden',
-    backgroundColor: '#052643',
-  },
-  bannerImage: {
-    width: '100%',
-    height: '100%',
-  },
-  actionBar: {
+  header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 14,
     borderBottomWidth: 1,
+  },
+  headerTitleGroup: {
+    flex: 1,
+    flexShrink: 1,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  headerTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+    lineHeight: 26,
+    textAlign: 'left',
   },
   statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: 10,
     borderWidth: 1,
     gap: 5,
+    marginTop: 5,
   },
   statusDot: {
     width: 7,
@@ -1090,7 +1065,7 @@ const styles = StyleSheet.create({
     borderRadius: 3.5,
   },
   headerSubtitle: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '600',
   },
   dotSeparator: {
@@ -1098,14 +1073,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   percentText: {
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: '800',
   },
   headerButtons: {
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 0,
-    gap: 8,
+    gap: 6,
   },
   iconButton: {
     width: 38,
@@ -1214,54 +1189,60 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 10,
-    paddingHorizontal: 8,
+    padding: 10,
     borderRadius: 14,
     borderWidth: 1,
     marginBottom: 10,
   },
   orderInput: {
-    width: 34,
-    height: 34,
-    borderRadius: 9,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     borderWidth: 1,
     textAlign: 'center',
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '800',
     marginRight: 4,
+    flexShrink: 0,
     padding: 0,
   },
   checkboxTouch: {
     padding: 3,
     justifyContent: 'center',
     alignItems: 'center',
+    flexShrink: 0,
   },
   itemTextContainer: {
     marginLeft: 6,
-    marginRight: 6,
+    marginRight: 8,
     flex: 1,
+    flexShrink: 1,
     minWidth: 0,
   },
   itemName: {
-    fontSize: 14.5,
+    fontSize: 14,
     fontWeight: '600',
+    lineHeight: 19,
+    flexShrink: 1,
   },
   itemNote: {
-    fontSize: 11.5,
+    fontSize: 11,
     marginTop: 2,
+    lineHeight: 15,
+    flexShrink: 1,
   },
   actionsRight: {
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 0,
-    gap: 4,
+    gap: 6,
   },
   qtyBox: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 8,
     borderWidth: 1,
-    paddingHorizontal: 2,
+    paddingHorizontal: 3,
     height: 32,
   },
   qtyBtn: {
@@ -1274,13 +1255,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   qtyText: {
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '700',
     minWidth: 16,
     textAlign: 'center',
   },
   deleteBtn: {
-    padding: 4,
+    padding: 5,
   },
   emptyState: {
     alignItems: 'center',
