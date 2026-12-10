@@ -16,9 +16,7 @@ import {
   Linking,
   StatusBar,
   Share,
-  Animated,
-  Image,
-  Dimensions,
+  Animated
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -26,10 +24,6 @@ import { Ionicons } from '@expo/vector-icons';
 const STORAGE_ITEMS_KEY = '@einkaufsliste_items_v10';
 const STORAGE_HISTORY_KEY = '@einkaufsliste_history_v4';
 const STORAGE_THEME_KEY = '@einkaufsliste_theme_v10';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-// Panorama-Banner ca. 3:1 (deutlich flacher als 16:9)
-const BANNER_HEIGHT = Math.round(SCREEN_WIDTH / 3);
 
 const LIGHT_THEME = {
   mode: 'light',
@@ -217,49 +211,51 @@ const ShoppingItemCard = React.memo(function ShoppingItemCard({
             </Text>
           ) : null}
         </View>
+      </View>
 
-        <View style={styles.topActionsRight}>
+      <View style={[styles.itemControlsBar, { borderTopColor: theme.border }]}>
+        <View style={styles.qtySection}>
+          <Text style={[styles.controlsLabel, { color: theme.textSecondary }]}>
+            Menge
+          </Text>
+
+          <View style={[styles.qtyBox, { backgroundColor: theme.inputBg, borderColor: theme.border }]}>
+            <TouchableOpacity
+              onPress={() => onUpdateQuantity(item.id, -1)}
+              style={styles.qtyBtn}
+            >
+              <Ionicons name="remove" size={16} color={theme.text} />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => onOpenQtyModal(item.id, item.quantity)}
+              style={styles.qtyTextTouch}
+            >
+              <Text style={[styles.qtyText, { color: theme.text }]}>{item.quantity}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => onUpdateQuantity(item.id, 1)}
+              style={styles.qtyBtn}
+            >
+              <Ionicons name="add" size={16} color={theme.text} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <View style={styles.bottomActionsRight}>
           <TouchableOpacity
             onPress={() => onOpenEditModal(item)}
-            style={styles.editBtn}
+            style={[styles.actionIconBtn, { backgroundColor: theme.inputBg, borderColor: theme.border }]}
           >
-            <Ionicons name="pencil-outline" size={18} color={theme.primary} />
+            <Ionicons name="pencil-outline" size={17} color={theme.primary} />
           </TouchableOpacity>
 
           <TouchableOpacity
             onPress={() => onConfirmDelete(item.id, item.name)}
-            style={styles.deleteBtn}
+            style={[styles.actionIconBtn, { backgroundColor: theme.inputBg, borderColor: theme.border }]}
           >
-            <Ionicons name="trash-outline" size={20} color={theme.danger} />
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <View style={[styles.itemControlsBar, { borderTopColor: theme.border }]}>
-        <Text style={[styles.controlsLabel, { color: theme.textSecondary }]}>
-          Menge
-        </Text>
-
-        <View style={[styles.qtyBox, { backgroundColor: theme.inputBg, borderColor: theme.border }]}>
-          <TouchableOpacity
-            onPress={() => onUpdateQuantity(item.id, -1)}
-            style={styles.qtyBtn}
-          >
-            <Ionicons name="remove" size={16} color={theme.text} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={() => onOpenQtyModal(item.id, item.quantity)}
-            style={styles.qtyTextTouch}
-          >
-            <Text style={[styles.qtyText, { color: theme.text }]}>{item.quantity}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={() => onUpdateQuantity(item.id, 1)}
-            style={styles.qtyBtn}
-          >
-            <Ionicons name="add" size={16} color={theme.text} />
+            <Ionicons name="trash-outline" size={18} color={theme.danger} />
           </TouchableOpacity>
         </View>
       </View>
@@ -703,42 +699,40 @@ export default function App() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.bg }]}>
       <StatusBar
-        translucent
-        barStyle="light-content"
-        backgroundColor="transparent"
+        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
+        backgroundColor={theme.bg}
       />
 
-      {/* Vollbild-Banner ganz oben (inkl. Bereich hinter der Statusleiste) */}
-      <View style={styles.bannerWrapper}>
-        <Image
-          source={require('./header.png')}
-          style={styles.bannerImage}
-          resizeMode="cover"
-        />
-      </View>
+      <View style={[styles.header, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
+        <View style={styles.headerTitleGroup}>
+          <Text
+            numberOfLines={1}
+            style={[styles.headerTitle, { color: theme.text }]}
+          >
+            Einkaufsliste
+          </Text>
 
-      {/* Ausgelagerte Status- & Aktionsleiste direkt unter dem Banner */}
-      <View style={[styles.subHeaderBar, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
-        <View
-          style={[
-            styles.statusBadge,
-            { backgroundColor: theme.inputBg, borderColor: theme.border },
-          ]}
-        >
-          <View style={[styles.statusDot, { backgroundColor: progressColor }]} />
-          <Text
-            numberOfLines={1}
-            style={[styles.headerSubtitle, { color: theme.textSecondary }]}
+          <View
+            style={[
+              styles.statusBadge,
+              { backgroundColor: theme.inputBg, borderColor: theme.border },
+            ]}
           >
-            {completedCount}/{totalCount} erledigt
-          </Text>
-          <Text style={[styles.dotSeparator, { color: theme.textSecondary }]}>•</Text>
-          <Text
-            numberOfLines={1}
-            style={[styles.percentText, { color: progressColor }]}
-          >
-            {progressLabel}
-          </Text>
+            <View style={[styles.statusDot, { backgroundColor: progressColor }]} />
+            <Text
+              numberOfLines={1}
+              style={[styles.headerSubtitle, { color: theme.textSecondary }]}
+            >
+              {completedCount}/{totalCount} erledigt
+            </Text>
+            <Text style={[styles.dotSeparator, { color: theme.textSecondary }]}>•</Text>
+            <Text
+              numberOfLines={1}
+              style={[styles.percentText, { color: progressColor }]}
+            >
+              {progressLabel}
+            </Text>
+          </View>
         </View>
 
         <View style={styles.headerButtons}>
@@ -1208,12 +1202,6 @@ export default function App() {
                       ozgur.cetin@web.de
                     </Text>
                   </TouchableOpacity>
-                  <View style={styles.devRow}>
-                    <Ionicons name="information-circle-outline" size={20} color={theme.textSecondary} />
-                    <Text style={[styles.devText, { color: theme.textSecondary }]}>
-                      Version 1.1.2 • Expo SDK 52
-                    </Text>
-                  </View>
                 </View>
               </>
             ) : (
@@ -1242,7 +1230,7 @@ export default function App() {
                     </Text>
                   </View>
                   <Text style={[styles.guideText, { color: theme.textSecondary }]}>
-                    Hast du dich verschrieben oder möchtest Notiz oder Menge anpassen? Tippe rechts am Eintrag auf das Stift-Symbol, um Namen, Notiz und Menge zu bearbeiten. In der Mengenleiste darunter veränderst du Zahlen direkt mit „+“ und „–“, oder du tippst auf die Zahl für eine freie Eingabe (z. B. „500g“). Über das rote Papierkorb-Symbol löschst du einzelne Einträge.
+                    Hast du dich verschrieben oder möchtest Notiz oder Menge anpassen? Tippe in der unteren Leiste des Eintrags auf das Stift-Symbol, um Namen, Notiz und Menge zu bearbeiten. Dort veränderst du Zahlen auch direkt mit „+“ und „–“, oder du tippst auf die Zahl für eine freie Eingabe (z. B. „500g“). Über das rote Papierkorb-Symbol löschst du einzelne Einträge.
                   </Text>
                 </View>
 
@@ -1299,34 +1287,40 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    paddingTop: Platform.OS === 'android' ? 32 : 0,
   },
-  bannerWrapper: {
-    width: '100%',
-    height: BANNER_HEIGHT,
-    backgroundColor: '#134E3A',
-    overflow: 'hidden',
-  },
-  bannerImage: {
-    width: '100%',
-    height: '100%',
-  },
-  subHeaderBar: {
+  header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 14,
     borderBottomWidth: 1,
+  },
+  headerTitleGroup: {
+    flex: 1,
+    flexShrink: 1,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  headerTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+    lineHeight: 26,
+    textAlign: 'left',
   },
   statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: 10,
     borderWidth: 1,
     gap: 5,
+    marginTop: 5,
   },
   statusDot: {
     width: 7,
@@ -1334,7 +1328,7 @@ const styles = StyleSheet.create({
     borderRadius: 3.5,
   },
   headerSubtitle: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '600',
   },
   dotSeparator: {
@@ -1342,7 +1336,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   percentText: {
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: '800',
   },
   headerButtons: {
@@ -1476,7 +1470,6 @@ const styles = StyleSheet.create({
   itemTopRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    justifyContent: 'space-between',
   },
   orderInput: {
     width: 38,
@@ -1499,7 +1492,6 @@ const styles = StyleSheet.create({
   },
   itemTextContainer: {
     marginLeft: 8,
-    marginRight: 8,
     flex: 1,
     flexShrink: 1,
     minWidth: 0,
@@ -1516,12 +1508,6 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     flexShrink: 1,
   },
-  topActionsRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexShrink: 0,
-    gap: 4,
-  },
   itemControlsBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1530,6 +1516,11 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingLeft: 44,
     borderTopWidth: 1,
+  },
+  qtySection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   controlsLabel: {
     fontSize: 12,
@@ -1558,11 +1549,18 @@ const styles = StyleSheet.create({
     minWidth: 18,
     textAlign: 'center',
   },
-  editBtn: {
-    padding: 5,
+  bottomActionsRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
-  deleteBtn: {
-    padding: 5,
+  actionIconBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   emptyState: {
     alignItems: 'center',
